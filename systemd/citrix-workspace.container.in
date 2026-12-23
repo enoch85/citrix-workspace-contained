@@ -27,7 +27,7 @@ Volume=%h/.local/state/citrix-workspace:/home/citrix
 Volume=/tmp/.X11-unix:/tmp/.X11-unix:ro
 Volume=%t/citrix-workspace/xauth:/tmp/xauth:ro
 Volume=%t/pulse/native:/tmp/pulse
-# GPU (sign-in window, video decoding) and webcams, when present.
+# GPU (video decoding) and webcams, when present.
 AddDevice=-/dev/dri
 AddDevice=-/dev/video0
 AddDevice=-/dev/video1

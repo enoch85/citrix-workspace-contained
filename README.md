@@ -96,7 +96,7 @@ a systemd drop-in for managed machines); the config file takes precedence:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `ACCEPT_CITRIX_EULA` | `no` | Must be `yes` to download from Citrix |
-| `CITRIX_DEB` | empty | Path to an approved `icaclient_<version>_amd64.deb`. Pins that version and skips the Citrix website; for managed fleets or offline use. |
+| `CITRIX_DEB` | empty | Path to an approved `icaclient_<version>_amd64.deb`. Pins that version and skips the Citrix website; for managed fleets. Building the image still needs Docker Hub and Fedora's mirrors. |
 | `REFRESH_DAYS` | `7` | Rebuild at least this often for operating-system security updates |
 | `CITRIX_PAGE` | Citrix's Linux download page | Where to look for new releases |
 
@@ -140,7 +140,8 @@ them:
   digital microphone (`DMIC` in `/proc/asound/pcm`), installing `alsa-ucm` can make it appear, as it did
   on a Dell XPS 13 9310. Stop Citrix first, then install it and run
   `systemctl --user restart wireplumber pipewire pipewire-pulse`.
-- To start over with a clean setup, run `citrix-workspace purge`, then start again.
+- To start over with a clean setup, run `citrix-workspace purge`. That deletes your settings too, so
+  repeat the last two lines under [Install](#install) before you start again.
 
 ## Uninstall
 
@@ -150,6 +151,10 @@ make uninstall
 
 This stops Citrix and removes the program, image, settings, accounts, cache and downloaded packages.
 Use the same `PREFIX` and `QUADLETDIR` you installed with.
+
+If it was installed for every user, each user first runs `citrix-workspace purge` to delete their own
+image, settings and accounts. Then remove the program with
+`sudo make uninstall PREFIX=/usr/local QUADLETDIR=/etc/containers/systemd/users`.
 
 ## Disclaimer
 
