@@ -10,7 +10,8 @@ import gi
 gi.require_version("Secret", "1")
 from gi.repository import Secret
 Secret.Collection.create_sync(None, "Citrix Workspace", "default", Secret.CollectionCreateFlags(0), None)
-'
+' || exit
 "$ICAROOT/util/ctxcwalogd"
-selfservice "$@"
+selfservice "$@"; status=$?
 while pgrep -x wfica >/dev/null; do sleep 5; done
+exit $status
