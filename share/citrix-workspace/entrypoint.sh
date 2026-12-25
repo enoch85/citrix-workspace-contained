@@ -13,4 +13,4 @@ Secret.Collection.create_sync(None, "Citrix Workspace", "default", Secret.Collec
 '
 "$ICAROOT/util/ctxcwalogd"
 selfservice "$@"
-while pgrep -x wfica >/dev/null; do sleep 5; done
+while pgrep -x 'wfica|selfservice' >/dev/null; do sleep 5; done   # selfservice: a window reopened during a session
