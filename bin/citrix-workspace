@@ -31,6 +31,10 @@ inside() { podman exec "$NAME" pgrep -x "$1" >/dev/null 2>&1; }
 
 update() {
   local page="" rel="" deb want have built base
+  # One update at a time: the download and the build share their files.
+  mkdir -p "$RUNTIME"
+  exec 9>"$RUNTIME/update.lock"
+  flock -n 9 || keep "an update is already running"
   if [ -n "$CITRIX_DEB" ]; then   # pinned, admin-approved package: no website, no download
     [ -f "$CITRIX_DEB" ] || die "CITRIX_DEB not found: $CITRIX_DEB"
     deb=$(realpath "$CITRIX_DEB")

@@ -32,3 +32,11 @@ installs "$sum" || fail "refused a package whose SHA-256 is published"
 stand_in broken/sha256sum 'exit 1'
 ! PATH=$T/broken:$PATH installs "$sum" || fail "installed a package without a SHA-256 to compare"
 grep -q "cannot compute the SHA-256" "$T/log" || fail "gave the wrong reason for a SHA-256 that cannot be computed"
+
+# A second update, here one at each curl and Podman call of the first, says so and leaves the first one alone.
+for f in curl podman; do
+  stand_in busy/$f "[ -n \"\$SECOND\" ] || SECOND=1 bin/citrix-workspace update 2>> '$T/second'; exec '$T/bin/$f' \"\$@\""
+done
+publish "$sum"
+PATH=$T/busy:$PATH bin/citrix-workspace update 2>/dev/null || fail "a second update broke the first one"
+[ "$(sort -u "$T/second")" = "citrix-workspace: an update is already running" ] || fail "a second update ran beside the first one"
