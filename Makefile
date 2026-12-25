@@ -25,16 +25,18 @@ install:
 	-systemctl --user daemon-reload 2>/dev/null
 
 # Removes the program and, with it, everything Citrix stored: image, settings, cache and downloads.
+# With DESTDIR, removes only that staged copy.
 uninstall:
-	-$(BINDIR)/$(NAME) purge
+	$(if $(DESTDIR),,-$(BINDIR)/$(NAME) purge)
 	rm -f $(addprefix $(DESTDIR),$(FILES))
 	-rmdir $(DESTDIR)$(SHAREDIR)/$(NAME) 2>/dev/null
 	-systemctl --user daemon-reload 2>/dev/null
 
 check:
-	shellcheck bin/$(NAME) share/$(NAME)/entrypoint.sh && echo "shellcheck: OK"
+	shellcheck bin/$(NAME) share/$(NAME)/entrypoint.sh tests/run.sh && echo "shellcheck: OK"
 	@if [ -x /usr/libexec/podman/quadlet ]; then \
 	  d=$$(mktemp -d) && sed 's|@BINDIR@|$(BINDIR)|g' systemd/$(NAME).container.in > $$d/$(NAME).container \
 	  && QUADLET_UNIT_DIRS=$$d /usr/libexec/podman/quadlet -dryrun -user >/dev/null; s=$$?; rm -rf $$d; \
 	  [ $$s -eq 0 ] && echo "quadlet: OK" || exit $$s; \
 	fi
+	@tests/run.sh && echo "tests: OK"
