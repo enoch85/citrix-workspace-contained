@@ -9,6 +9,15 @@ export HOME=$T/home PATH=$T/bin:$PATH
 fail()     { echo "tests: FAILED: $*" >&2; exit 1; }
 stand_in() { install -Dm755 /dev/stdin "$T/$1" <<<$'#!/bin/sh\n'"${2:-}"; }
 
+# Uninstalling also deletes what Citrix stored, but not when it only removes a staged copy (DESTDIR).
+stand_in home/.local/bin/citrix-workspace "echo \"\$1\" >> '$T/calls'"
+make -s install DESTDIR="$T/stage"
+make -s uninstall DESTDIR="$T/stage"
+[ ! -e "$T/stage$HOME/.local/bin/citrix-workspace" ] || fail "a staged uninstall left the program behind"
+[ ! -e "$T/calls" ] || fail "a staged uninstall deleted the installed program's data"
+make -s uninstall
+grep -qx purge "$T/calls" || fail "uninstall left Citrix's data behind"
+
 # Updates: a package from a stand-in download page, on a machine without an image yet.
 export XDG_RUNTIME_DIR=$T/run ACCEPT_CITRIX_EULA=yes
 stand_in bin/podman "case \$2 in exists|inspect) exit 1; esac"
