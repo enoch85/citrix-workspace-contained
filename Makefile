@@ -25,8 +25,9 @@ install:
 	-systemctl --user daemon-reload 2>/dev/null
 
 # Removes the program and, with it, everything Citrix stored: image, settings, cache and downloads.
+# With DESTDIR, removes only that staged copy.
 uninstall:
-	-$(BINDIR)/$(NAME) purge
+	$(if $(DESTDIR),,-$(BINDIR)/$(NAME) purge)
 	rm -f $(addprefix $(DESTDIR),$(FILES))
 	-rmdir $(DESTDIR)$(SHAREDIR)/$(NAME) 2>/dev/null
 	-systemctl --user daemon-reload 2>/dev/null
