@@ -1,4 +1,4 @@
-# ShellCheck and Quadlet generation on Fedora, which ships the Quadlet generator with Podman.
+# ShellCheck, Quadlet generation and tests on Fedora, which ships the Quadlet generator with Podman.
 name: Check
 
 on:
