@@ -55,8 +55,8 @@ update() {
     notify "Downloading ${deb##*/} from Citrix. This takes a few minutes."
     curl -fL --retry 3 -o "$deb.part" "https:$rel" || keep "download failed"
     # Citrix publishes a SHA-256 for every package on the same page; refuse anything else.
-    # With -f, a SHA-256 that could not be computed matches nothing.
-    grep -qi -f <(sha256sum "$deb.part" | cut -d' ' -f1) <<<"$page" \
+    local sum; sum=$(sha256sum "$deb.part") || { rm -f "$deb.part"; keep "cannot compute the SHA-256 of ${deb##*/}"; }
+    grep -qi "${sum%% *}" <<<"$page" \
       || { rm -f "$deb.part"; keep "SHA-256 of ${deb##*/} is not published by Citrix"; }
     mv "$deb.part" "$deb"
     find "$CACHE" -maxdepth 1 -name '*.deb' ! -name "${deb##*/}" -delete
