@@ -17,3 +17,18 @@ make -s uninstall DESTDIR="$T/stage"
 [ ! -e "$T/calls" ] || fail "a staged uninstall deleted the installed program's data"
 make -s uninstall
 grep -qx purge "$T/calls" || fail "uninstall left Citrix's data behind"
+
+# Updates: a package from a stand-in download page, on a machine without an image yet.
+export XDG_RUNTIME_DIR=$T/run ACCEPT_CITRIX_EULA=yes
+stand_in bin/podman "case \$2 in exists|inspect) exit 1; esac"
+stand_in bin/curl "if [ \"\$4\" = -o ]; then echo package > \"\$5\"; else cat '$T/page'; fi"
+publish() { echo "\"//downloads.citrix.com/1/icaclient_1.2.3.4_amd64.deb\" $1" > "$T/page"; }   # with this SHA-256
+sum=$(echo package | sha256sum)
+
+# Only a package whose SHA-256 is on the page gets installed.
+installs() { rm -rf "$HOME/.cache"; publish "$1"; bin/citrix-workspace update 2>"$T/log"; }
+installs "$sum" || fail "refused a package whose SHA-256 is published"
+! installs 0000 || fail "installed a package whose SHA-256 is not published"
+stand_in broken/sha256sum 'exit 1'
+! PATH=$T/broken:$PATH installs "$sum" || fail "installed a package without a SHA-256 to compare"
+grep -q "cannot compute the SHA-256" "$T/log" || fail "gave the wrong reason for a SHA-256 that cannot be computed"
