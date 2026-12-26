@@ -11,11 +11,12 @@ DATA=$HOME/.local/state/$NAME   # Citrix's home: kept apart from the program fil
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/$NAME
 RUNTIME=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/$NAME
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME/config
+LINUX_PAGE=https://www.citrix.com/downloads/workspace-app/linux/   # links to the page of the current release
 EULA=https://www.cloud.com/content/dam/cloud/documents/legal/end-user-agreement.pdf
 
 # Settings: defaults, then the environment, then $CONFIG (see README.md).
 : "${ACCEPT_CITRIX_EULA:=no}"
-: "${CITRIX_PAGE:=https://www.citrix.com/downloads/workspace-app/linux/workspace-app-for-linux-latest.html}"
+: "${CITRIX_PAGE:=}"
 : "${CITRIX_DEB:=}"
 : "${REFRESH_DAYS:=7}"
 # shellcheck source=/dev/null
@@ -40,6 +41,12 @@ update() {
     deb=$(realpath "$CITRIX_DEB")
   else
     [ "$ACCEPT_CITRIX_EULA" = yes ] || die "set ACCEPT_CITRIX_EULA=yes in $CONFIG after reading $EULA"
+    if [ -z "$CITRIX_PAGE" ]; then   # its address changes with the release
+      page=$(curl -fsSL --max-time 30 "$LINUX_PAGE") || keep "cannot reach $LINUX_PAGE"
+      rel=$(grep -oE '/downloads/workspace-app/linux/workspace-app-for-linux[^"/]*\.html' <<<"$page" | head -1) || true
+      [ -n "$rel" ] || keep "no current release found on $LINUX_PAGE"
+      CITRIX_PAGE=https://www.citrix.com$rel
+    fi
     page=$(curl -fsSL --max-time 30 "$CITRIX_PAGE") || keep "cannot reach $CITRIX_PAGE"
     rel=$(grep -oE '//downloads\.citrix\.com/[^"]*/icaclient_[^"/?]*_amd64\.deb[^"]*' <<<"$page" | head -1 | sed 's/&amp;/\&/g') || true
     [ -n "$rel" ] || keep "no Debian amd64 package found on $CITRIX_PAGE"
