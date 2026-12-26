@@ -59,3 +59,11 @@ stand_in bin/selfservice 'exit 139'
 exits 139 "window crashed"
 stand_in bin/python3 'exit 1'
 exits 1 "keyring not created, so no window"
+
+# The container stays for the session, then for a window reopened during it. Each of them closes at one sleep.
+for f in bin/python3 bin/selfservice; do stand_in "$f"; done
+stand_in bin/pgrep "head -1 '$T/open' | grep -qxE \"\$2\""
+stand_in bin/sleep "sed -i 1d '$T/open'"
+printf '%s\n' wfica selfservice > "$T/open"
+sh share/citrix-workspace/entrypoint.sh
+[ ! -s "$T/open" ] || fail "the container ended while $(head -1 "$T/open") was open"
