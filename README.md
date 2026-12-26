@@ -98,7 +98,7 @@ a systemd drop-in for managed machines); the config file takes precedence:
 | `ACCEPT_CITRIX_EULA` | `no` | Must be `yes` to download from Citrix |
 | `CITRIX_DEB` | empty | Path to an approved `icaclient_<version>_amd64.deb`. Pins that version and skips the Citrix website; for managed fleets. Building the image still needs Docker Hub and Fedora's mirrors. |
 | `REFRESH_DAYS` | `7` | Rebuild at least this often for operating-system security updates |
-| `CITRIX_PAGE` | Citrix's Linux download page | Where to look for new releases |
+| `CITRIX_PAGE` | The current release on Citrix's Linux page | Use this release page instead |
 
 ## Security model
 

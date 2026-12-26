@@ -11,11 +11,12 @@ DATA=$HOME/.local/state/$NAME   # Citrix's home: kept apart from the program fil
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/$NAME
 RUNTIME=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/$NAME
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/$NAME/config
+LINUX_PAGE=https://www.citrix.com/downloads/workspace-app/linux/   # links to the page of the current release
 EULA=https://www.cloud.com/content/dam/cloud/documents/legal/end-user-agreement.pdf
 
 # Settings: defaults, then the environment, then $CONFIG (see README.md).
 : "${ACCEPT_CITRIX_EULA:=no}"
-: "${CITRIX_PAGE:=https://www.citrix.com/downloads/workspace-app/linux/workspace-app-for-linux-latest.html}"
+: "${CITRIX_PAGE:=}"
 : "${CITRIX_DEB:=}"
 : "${REFRESH_DAYS:=7}"
 # shellcheck source=/dev/null
@@ -31,11 +32,21 @@ inside() { podman exec "$NAME" pgrep -x "$1" >/dev/null 2>&1; }
 
 update() {
   local page="" rel="" deb want have built base
+  # One update at a time: the download and the build share their files.
+  mkdir -p "$RUNTIME"
+  exec 9>"$RUNTIME/update.lock"
+  flock -n 9 || keep "an update is already running"
   if [ -n "$CITRIX_DEB" ]; then   # pinned, admin-approved package: no website, no download
     [ -f "$CITRIX_DEB" ] || die "CITRIX_DEB not found: $CITRIX_DEB"
     deb=$(realpath "$CITRIX_DEB")
   else
     [ "$ACCEPT_CITRIX_EULA" = yes ] || die "set ACCEPT_CITRIX_EULA=yes in $CONFIG after reading $EULA"
+    if [ -z "$CITRIX_PAGE" ]; then   # its address changes with the release
+      page=$(curl -fsSL --max-time 30 "$LINUX_PAGE") || keep "cannot reach $LINUX_PAGE"
+      rel=$(grep -oE '/downloads/workspace-app/linux/workspace-app-for-linux[^"/]*\.html' <<<"$page" | head -1) || true
+      [ -n "$rel" ] || keep "no current release found on $LINUX_PAGE"
+      CITRIX_PAGE=https://www.citrix.com$rel
+    fi
     page=$(curl -fsSL --max-time 30 "$CITRIX_PAGE") || keep "cannot reach $CITRIX_PAGE"
     rel=$(grep -oE '//downloads\.citrix\.com/[^"]*/icaclient_[^"/?]*_amd64\.deb[^"]*' <<<"$page" | head -1 | sed 's/&amp;/\&/g') || true
     [ -n "$rel" ] || keep "no Debian amd64 package found on $CITRIX_PAGE"
@@ -55,7 +66,8 @@ update() {
     notify "Downloading ${deb##*/} from Citrix. This takes a few minutes."
     curl -fL --retry 3 -o "$deb.part" "https:$rel" || keep "download failed"
     # Citrix publishes a SHA-256 for every package on the same page; refuse anything else.
-    grep -qi "$(sha256sum "$deb.part" | cut -d' ' -f1)" <<<"$page" \
+    local sum; sum=$(sha256sum "$deb.part") || { rm -f "$deb.part"; keep "cannot compute the SHA-256 of ${deb##*/}"; }
+    grep -qi "${sum%% *}" <<<"$page" \
       || { rm -f "$deb.part"; keep "SHA-256 of ${deb##*/} is not published by Citrix"; }
     mv "$deb.part" "$deb"
     find "$CACHE" -maxdepth 1 -name '*.deb' ! -name "${deb##*/}" -delete
