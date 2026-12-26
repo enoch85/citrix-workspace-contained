@@ -47,3 +47,15 @@ done
 publish "$sum"
 PATH=$T/busy:$PATH bin/citrix-workspace update 2>/dev/null || fail "a second update broke the first one"
 [ "$(sort -u "$T/second")" = "citrix-workspace: an update is already running" ] || fail "a second update ran beside the first one"
+
+# The entrypoint, with stand-ins for Citrix, D-Bus and the keyring: a failed start or a crash is not a success.
+export ICAROOT=$T/ica DBUS_SESSION_BUS_ADDRESS=unix:path=$T/bus
+exits() { local code=0; sh share/citrix-workspace/entrypoint.sh || code=$?; [ "$code" = "$1" ] || fail "$2: exit $code, not $1"; }
+for f in bin/dbus-daemon bin/python3 ica/util/ctxcwalogd; do stand_in "$f"; done
+stand_in bin/pgrep 'exit 1'
+stand_in bin/selfservice
+exits 0 "window closed"
+stand_in bin/selfservice 'exit 139'
+exits 139 "window crashed"
+stand_in bin/python3 'exit 1'
+exits 1 "keyring not created, so no window"
